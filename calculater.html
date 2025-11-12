@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator</title>
+    <!-- Load Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Add a subtle press effect for buttons */
+        .btn:active {
+            transform: scale(0.95);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.15);
+        }
+        /* Custom scrollbar for the display (for webkit browsers) */
+        #display::-webkit-scrollbar {
+            height: 4px;
+        }
+        #display::-webkit-scrollbar-thumb {
+            background-color: #9ca3af; /* gray-400 */
+            border-radius: 2px;
+        }
+    </style>
+    <!-- Import the Inter font from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+    <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-xs">
+        
+        <!-- Calculator Display -->
+        <div id="display" class="bg-gray-200 rounded-lg p-4 text-right text-4xl font-mono mb-4 overflow-x-auto whitespace-nowrap">
+            0
+        </div>
+
+        <!-- Button Grid -->
+        <div class="grid grid-cols-4 gap-2">
+            <!-- Row 1 -->
+            <button class="btn bg-gray-300 hover:bg-gray-400 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value="C">AC</button>
+            <button class="btn bg-gray-300 hover:bg-gray-400 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value="DEL">DEL</button>
+            <button class="btn bg-orange-500 text-white hover:bg-orange-600 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value="/">÷</button>
+            <button class="btn bg-orange-500 text-white hover:bg-orange-600 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value="*">×</button>
+
+            <!-- Row 2 -->
+            <button class="btn bg-gray-200 hover:bg-gray-300 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value="7">7</button>
+            <button class="btn bg-gray-200 hover:bg-gray-300 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value="8">8</button>
+            <button class="btn bg-gray-200 hover:bg-gray-300 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value="9">9</button>
+            <button class="btn bg-orange-500 text-white hover:bg-orange-600 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value="-">−</button>
+
+            <!-- Row 3 -->
+            <button class="btn bg-gray-200 hover:bg-gray-300 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value="4">4</button>
+            <button class="btn bg-gray-200 hover:bg-gray-300 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value="5">5</button>
+            <button class="btn bg-gray-200 hover:bg-gray-300 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value="6">6</button>
+            <button class="btn bg-orange-500 text-white hover:bg-orange-600 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value="+">+</button>
+
+            <!-- Row 4 -->
+            <button class="btn bg-gray-200 hover:bg-gray-300 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value="1">1</button>
+            <button class="btn bg-gray-200 hover:bg-gray-300 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value="2">2</button>
+            <button class="btn bg-gray-200 hover:bg-gray-300 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value="3">3</button>
+            <button class="btn bg-orange-500 text-white hover:bg-orange-600 rounded-lg p-4 text-2xl font-medium transition duration-200 col-span-1 row-span-2" data-value="=">=</button>
+
+            <!-- Row 5 -->
+            <button class="btn bg-gray-200 hover:bg-gray-300 rounded-lg p-4 text-2xl font-medium transition duration-200 col-span-2" data-value="0">0</button>
+            <button class="btn bg-gray-200 hover:bg-gray-300 rounded-lg p-4 text-2xl font-medium transition duration-200" data-value=".">.</button>
+        </div>
+    </div>
+
+    <script>
+        // Wait for the document to be fully loaded before running the script
+        document.addEventListener('DOMContentLoaded', () => {
+            const display = document.getElementById('display');
+            const buttons = document.querySelectorAll('.btn');
+            let currentInput = ''; // Stores the current string of numbers and operators
+            let lastInputWasError = false; // Flag to check if the last result was an error
+
+            // Add a click event listener to every button
+            buttons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const value = button.dataset.value;
+
+                    // Handle different button types
+                    switch(value) {
+                        case 'C':
+                            // Clear all input
+                            currentInput = '';
+                            lastInputWasError = false;
+                            break;
+                        case 'DEL':
+                            // Delete last character
+                            if (lastInputWasError) {
+                                currentInput = '';
+                                lastInputWasError = false;
+                            } else {
+                                currentInput = currentInput.slice(0, -1);
+                            }
+                            break;
+                        case '=':
+                            // Calculate the result
+                            calculate();
+                            break;
+                        case '.':
+                            // Handle decimal point
+                            if (lastInputWasError) {
+                                currentInput = '0.';
+                                lastInputWasError = false;
+                            } else {
+                                // Avoid double decimal points in a single number
+                                const parts = currentInput.split(/[+\-*/]/);
+                                const lastPart = parts[parts.length - 1];
+                                if (!lastPart.includes('.')) {
+                                    currentInput += value;
+                                }
+                            }
+                            break;
+                        case '+':
+                        case '-':
+                        case '*':
+                        case '/':
+                            // Handle operators
+                            if (lastInputWasError) {
+                                currentInput = '0' + value; // Start new calculation with 0 if error
+                                lastInputWasError = false;
+                            } else if (currentInput === '') {
+                                // Allow starting with a minus (for negative numbers)
+                                if (value === '-') {
+                                    currentInput += value;
+                                }
+                            } else {
+                                // Avoid stacking operators
+                                const lastChar = currentInput.slice(-1);
+                                if (['+', '-', '*', '/'].includes(lastChar)) {
+                                    // Replace last operator with the new one
+                                    currentInput = currentInput.slice(0, -1) + value;
+                                } else {
+                                    currentInput += value;
+                                }
+                            }
+                            break;
+                        default:
+                            // Handle number inputs
+                            if (lastInputWasError) {
+                                currentInput = value;
+                                lastInputWasError = false;
+                            } else {
+                                currentInput += value;
+                            }
+                    }
+                    
+                    // Update the display after every button click
+                    updateDisplay();
+                });
+            });
+
+            /**
+             * Calculates the expression in currentInput and handles errors.
+             */
+            function calculate() {
+                if (currentInput === '') return;
+                
+                try {
+                    // Use new Function() as a safer alternative to eval()
+                    // It parses and evaluates the string in a controlled scope.
+                    let result = new Function('return ' + currentInput)();
+                    
+                    // Handle division by zero or invalid results
+                    if (result === Infinity || result === -Infinity || isNaN(result)) {
+                        currentInput = 'Error';
+                        lastInputWasError = true;
+                    } else {
+                        // Round to avoid floating point inaccuracies (e.g., 0.1 + 0.2)
+                        result = parseFloat(result.toFixed(10));
+                        currentInput = String(result);
+                        lastInputWasError = false;
+                    }
+                } catch (error) {
+                    console.error("Calculation Error:", error);
+                    currentInput = 'Error';
+                    lastInputWasError = true;
+                }
+            }
+
+            /**
+             * Updates the calculator display with the currentInput value.
+             */
+            function updateDisplay() {
+                if (currentInput === '') {
+                    display.textContent = '0';
+                } else {
+                    // Format for better readability (e.g., replace * with ×)
+                    const formattedInput = currentInput
+                        .replace(/\*/g, '×')
+                        .replace(/\//g, '÷');
+                    display.textContent = formattedInput;
+                }
+                // Scroll display to the right to show the latest input
+                display.scrollLeft = display.scrollWidth;
+            }
+
+            // Initialize display on load
+            updateDisplay();
+        });
+    </script>
+
+</body>
+</html>
